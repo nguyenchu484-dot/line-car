@@ -2,7 +2,7 @@
 
 Dự án thiết kế và chế tạo xe tự hành bám vạch đen trên nền trắng, sử dụng vi điều khiển **ESP32 (Dual-Core)**, thuật toán điều khiển **PID**, mạch cầu H **TB6612FNG**, cùng **giao diện Web UI trên điện thoại** giúp hiệu chuẩn cảm biến và tinh chỉnh thông số PID trực tiếp theo thời gian thực.
 
-> **Đề tài:** Thiết kế và chế tạo xe tự hành bám vạch đen và tránh vật cản — Môn *Vi điều khiển và Ứng dụng* (Bộ môn Kỹ thuật Điện – Điện tử, Trường Đại học Mỏ – Địa chất, 2026).
+> **Đề tài:** Thiết kế và chế tạo xe tự hành bám vạch đen và tránh vật cản — Môn *Vi điều khiển và Ứng dụng* (Lớp 20261A, Bộ môn Kỹ thuật Điện – Điện tử, Trường Đại học Mỏ – Địa chất, 2026).
 
 <p align="center">
   <img src="docs/images/robot_real.jpg" alt="Hình ảnh thực tế xe dò line ESP32" width="460"/>
@@ -233,10 +233,17 @@ cd line-car
 ## 👥 Nhóm thực hiện & Giấy phép
 
 **Giảng viên hướng dẫn:** ThS. Nguyễn Tiến Sỹ  
-**Nhóm sinh viên thực hiện:**
-- **Nguyễn Hữu Đức** *(Trưởng nhóm)* — Thiết kế sơ đồ khối/nguyên lý, lập trình điều khiển trung tâm, lắp ráp & kiểm tra phần cứng.
-- **Doãn Đình Dương** — Thiết kế mạch, tính toán nguồn, gia công khung cơ khí, thiết kế sơ đồ & lắp ráp phần cứng.
-- **Nguyễn Văn Dũng** — Tổng hợp tài liệu, gia công cơ khí & lắp ráp phần cứng.
-- **Vũ Minh Duy** — Chuẩn bị linh kiện, lắp ráp cơ khí & làm sa bàn đường đua thử nghiệm.
+**Đơn vị:** Bộ môn Kỹ thuật Điện – Điện tử, Trường Đại học Mỏ – Địa chất (Lớp `20261A`)
+
+<p align="center">
+  <img src="docs/images/team.jpg" alt="Nhóm thực hiện dự án xe dò line ESP32" width="540"/>
+</p>
+
+| STT | Họ và Tên | MSSV | Phân công công việc |
+| :-: | --- | :-: | --- |
+| 1 | **Nguyễn Hữu Đức** *(Trưởng nhóm)* | `2421060006` | Lập kế hoạch & phân công, thiết kế sơ đồ khối/nguyên lý, lập trình điều khiển trung tâm, hàn lắp & kiểm tra phần cứng |
+| 2 | **Doãn Đình Dương** | `2421060333` | Thiết kế & bố trí linh kiện, tính toán nguồn, gia công khung cơ khí, thiết kế sơ đồ, hàn lắp & kiểm tra phần cứng |
+| 3 | **Nguyễn Văn Dũng** | `2421060211` | Tổng hợp tài liệu & báo cáo, gia công cơ khí, hàn lắp & kiểm tra phần cứng |
+| 4 | **Vũ Minh Duy** | `2421060549` | Chuẩn bị linh kiện, hỗ trợ lắp ráp cơ khí, làm sa bàn đường đua thử nghiệm, hàn lắp & kiểm tra phần cứng |
 
 Dự án được phát hành theo giấy phép [MIT License](LICENSE) — mọi người có thể tự do tải về, học tập, tùy biến và chia sẻ lại.
