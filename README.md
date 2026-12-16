@@ -68,7 +68,7 @@ Dự án thiết kế và chế tạo xe tự hành bám vạch đen trên nền
 ![Sơ đồ khối tổng thể hệ thống](docs/images/block_diagram.png)
 
 ### 2. Sơ đồ nguyên lý toàn mạch
-![Sơ đồ nguyên lý toàn mạch](docs/images/schematic.png)
+![Sơ đồ nguyên lý toàn mạch](docs/images/schematic.jpg)
 
 ### 3. Bản vẽ bố trí & đấu nối trên khung xe
 ![Bản vẽ bố trí và đấu nối chân](docs/images/wiring_layout.png)
@@ -107,13 +107,20 @@ Dự án thiết kế và chế tạo xe tự hành bám vạch đen trên nền
 | `VCC` | `3.3V` | Nguồn logic từ ESP32 |
 | `GND` | `GND chung` | Nối chung mass toàn mạch |
 
-### 3. Cảm biến tiệm cận E18-D80NK *(mở rộng tránh vật cản)*
+### 3. Cảm biến phát hiện vật cản *(tùy chọn)*
+
+- **Phương án 1 — Cảm biến tiệm cận E18-D80NK** (như trên bản vẽ bố trí):
 
 | Dây cảm biến | Kết nối | Ghi chú |
 | :-: | :-: | --- |
 | Dây Nâu (`VCC`) | `+5V` (từ LM2596) | Nguồn nuôi cảm biến |
 | Dây Xanh (`GND`) | `GND chung` | Nối mass |
 | Dây Đen (`OUT`) | `GPIO 27` | Cấu hình `INPUT_PULLUP`, mức `LOW` khi có vật cản |
+
+- **Phương án 2 — Cảm biến siêu âm HC-SR04 qua mạch chuyển mức logic TXS0108E** (như trên sơ đồ nguyên lý):
+  - `TRIG` → `GPIO 27`
+  - `ECHO` → qua kênh `B1 → A1` của **TXS0108E** (chuyển 5V xuống 3.3V) → `GPIO 13`
+  - `VCC` → `+5V`, `GND` → `GND chung`
 
 ---
 
