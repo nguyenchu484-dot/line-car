@@ -5,7 +5,9 @@ Dự án thiết kế và chế tạo xe tự hành bám vạch đen trên nền
 > **Đề tài:** Thiết kế và chế tạo xe tự hành bám vạch đen và tránh vật cản — Môn *Vi điều khiển và Ứng dụng* (Lớp 20261A, Bộ môn Kỹ thuật Điện – Điện tử, Trường Đại học Mỏ – Địa chất, 2026).
 
 <p align="center">
-  <img src="docs/images/robot_real.jpg" alt="Hình ảnh thực tế xe dò line ESP32" width="460"/>
+  <img src="docs/images/robot_real.jpg" alt="Góc nhìn tổng thể xe dò line ESP32" width="44%"/>
+  &nbsp;&nbsp;
+  <img src="docs/images/robot_front.jpg" alt="Góc nhìn mặt trước với HC-SR04 và thanh cảm biến 8 mắt" width="48%"/>
 </p>
 
 ---
@@ -54,11 +56,12 @@ Dự án thiết kế và chế tạo xe tự hành bám vạch đen trên nền
 | 1 | **Vi điều khiển ESP32 DevKit** + Board mở rộng | 30/38 pin, 2 nhân (Core 0: WiFi/Web, Core 1: PID) | 1 |
 | 2 | **Driver động cơ TB6612FNG** | Cầu H kép, PWM 20 kHz, hiệu suất cao hơn L298N | 1 |
 | 3 | **Thanh cảm biến dò line 8 mắt hồng ngoại** | Loại tương tự QTR-8RC / TCRT5000 (dùng 6 mắt giữa ADC1) | 1 |
-| 4 | **Cảm biến tiệm cận E18-D80NK** *(tùy chọn tránh vật cản)* | Khoảng cách phát hiện 3–80 cm, ngõ ra NPN | 1 |
-| 5 | **Động cơ DC giảm tốc + Bánh xe** | Kèm gá động cơ và bánh tự lựa phía trước | 2 |
-| 6 | **Pin LiPo 2S (7.4V)** + Công tắc nguồn | Cấp nguồn động lực trực tiếp cho `VM` của TB6612FNG | 1 |
-| 7 | **Mạch hạ áp Buck LM2596** | Hạ áp từ 7.4V xuống **5.0V ổn áp** nuôi ESP32 & cảm biến | 1 |
-| 8 | **Khung xe in 3D**, dây bus, ốc vít | Thiết kế gọn nhẹ, cân đối trọng tâm | 1 |
+| 4 | **Cảm biến siêu âm HC-SR04** *(hoặc E18-D80NK)* | Phát hiện vật cản phía trước (2–400 cm) | 1 |
+| 5 | **Mạch chuyển mức logic TXS0108E (8 kênh)** | Chuyển mức tín hiệu 5V ↔ 3.3V cho chân `ECHO` của HC-SR04 | 1 |
+| 6 | **Động cơ DC giảm tốc + Bánh xe** | Kèm gá động cơ (2 bánh chủ động trái/phải) | 2 |
+| 7 | **Pin LiPo 2S (7.4V)** + Công tắc nguồn | Cấp nguồn động lực trực tiếp cho `VM` của TB6612FNG | 1 |
+| 8 | **Mạch hạ áp Buck LM2596** | Hạ áp từ 7.4V xuống **5.0V ổn áp** nuôi ESP32 & cảm biến | 1 |
+| 9 | **Khung vỏ xe in 3D** (`hardware/cad/*.stl`), ốc M3 & dây bus | Khung 2 tầng gọn nhẹ, cân đối trọng tâm | 1 bộ |
 
 ---
 
