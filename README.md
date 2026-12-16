@@ -18,10 +18,11 @@ Dự án thiết kế và chế tạo xe tự hành bám vạch đen trên nền
 4. [Kiến trúc & Sơ đồ mạch](#-kiến-trúc--sơ-đồ-mạch)
 5. [Bảng sơ đồ nối chân (Pinout)](#-bảng-sơ-đồ-nối-chân-pinout)
 6. [Thuật toán điều khiển](#-thuật-toán-điều-khiển)
-7. [Cấu trúc thư mục](#-cấu-trúc-thư-mục)
-8. [Hướng dẫn cài đặt & nạp code](#-hướng-dẫn-cài-đặt--nạp-code)
-9. [Hướng dẫn sử dụng & tinh chỉnh PID](#-hướng-dẫn-sử-dụng--tinh-chỉnh-pid)
-10. [Nhóm thực hiện & Giấy phép](#-nhóm-thực-hiện--giấy-phép)
+7. [File thiết kế khung xe in 3D (STL)](#-file-thiết-kế-khung-xe-in-3d-stl)
+8. [Cấu trúc thư mục](#-cấu-trúc-thư-mục)
+9. [Hướng dẫn cài đặt & nạp code](#-hướng-dẫn-cài-đặt--nạp-code)
+10. [Hướng dẫn sử dụng & tinh chỉnh PID](#-hướng-dẫn-sử-dụng--tinh-chỉnh-pid)
+11. [Nhóm thực hiện & Giấy phép](#-nhóm-thực-hiện--giấy-phép)
 
 ---
 
@@ -148,12 +149,33 @@ $$\text{error} = \frac{\sum_{i=0}^{7} \text{valNorm}_i \times \text{distance}_i}
 
 ---
 
+## 🖨️ File thiết kế khung xe in 3D (STL)
+
+Toàn bộ các chi tiết vỏ và khung xe in 3D được lưu trong thư mục [`hardware/cad/`](hardware/cad/) (bấm trực tiếp vào từng file trên GitHub để xem mô hình 3D):
+
+| File STL | Mô tả chi tiết |
+| --- | --- |
+| [`Tang1_KhungDuoi.stl`](hardware/cad/Tang1_KhungDuoi.stl) | Khung tầng 1 (tầng dưới) — gắn động cơ, hộp pin và thanh cảm biến dò line |
+| [`Tang2_KhungTren.stl`](hardware/cad/Tang2_KhungTren.stl) | Khung tầng 2 (tầng trên) — lắp ESP32, driver TB6612FNG và mạch hạ áp LM2596 |
+| [`TruNoi_M3x40.stl`](hardware/cad/TruNoi_M3x40.stl) | Trụ nối giữa tầng 1 và tầng 2 (dùng ốc M3×40) |
+| [`NapPin_DuoiGam.stl`](hardware/cad/NapPin_DuoiGam.stl) | Nắp giữ pin LiPo 2S dưới gầm xe |
+| [`ChanTruot_MuiXe.stl`](hardware/cad/ChanTruot_MuiXe.stl) | Chân trượt mũi xe phía trước |
+| [`NapCheDay_MuiXe.stl`](hardware/cad/NapCheDay_MuiXe.stl) | Nắp che dây dẫn ở mũi xe |
+| [`GiaCamBien_Phi18.stl`](hardware/cad/GiaCamBien_Phi18.stl) | Gá cảm biến tiệm cận **E18-D80NK** (đường kính Ø18 mm) |
+| [`GiaCamBien_HCSR04.stl`](hardware/cad/GiaCamBien_HCSR04.stl) | Gá cảm biến siêu âm **HC-SR04** *(tùy chọn thay thế)* |
+
+> **Gợi ý thông số in 3D:** Vật liệu **PLA** hoặc **PETG**, chiều cao lớp `0.2 mm`, độ đặc (infill) `20–30%`.
+
+---
+
 ## 📂 Cấu trúc thư mục
 
 ```text
 line-car/
 ├── docs/
 │   └── images/               # Hình ảnh thực tế, sơ đồ khối, sơ đồ mạch & lưu đồ
+├── hardware/
+│   └── cad/                  # 8 file thiết kế khung vỏ xe in 3D (.stl)
 ├── src/
 │   ├── main.cpp              # Chương trình chính (PID, hiệu chuẩn, đếm vạch, Web Server)
 │   └── web_ui.h              # Giao diện HTML/JS/CSS nhúng trong PROGMEM
