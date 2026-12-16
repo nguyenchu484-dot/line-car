@@ -22,7 +22,6 @@ Dự án thiết kế và chế tạo xe tự hành bám vạch đen trên nền
 8. [Cấu trúc thư mục](#-cấu-trúc-thư-mục)
 9. [Hướng dẫn cài đặt & nạp code](#-hướng-dẫn-cài-đặt--nạp-code)
 10. [Hướng dẫn sử dụng & tinh chỉnh PID](#-hướng-dẫn-sử-dụng--tinh-chỉnh-pid)
-11. [Nhóm thực hiện & Giấy phép](#-nhóm-thực-hiện--giấy-phép)
 
 ---
 
@@ -180,7 +179,6 @@ line-car/
 │   ├── main.cpp              # Chương trình chính (PID, hiệu chuẩn, đếm vạch, Web Server)
 │   └── web_ui.h              # Giao diện HTML/JS/CSS nhúng trong PROGMEM
 ├── platformio.ini            # Cấu hình PlatformIO (esp32dev, Arduino, 115200 baud)
-├── LICENSE                   # Giấy phép mã nguồn mở MIT
 └── README.md                 # Tài liệu hướng dẫn này
 ```
 
@@ -227,23 +225,3 @@ cd line-car
 ### Cách 2: Điều khiển nhanh qua Serial Monitor (`115200 baud`)
 - Gửi ký tự `c` → Bắt đầu chạy (`START`).
 - Gửi ký tự `s` → Dừng khẩn cấp (`STOP`).
-
----
-
-## 👥 Nhóm thực hiện & Giấy phép
-
-**Giảng viên hướng dẫn:** ThS. Nguyễn Tiến Sỹ  
-**Đơn vị:** Bộ môn Kỹ thuật Điện – Điện tử, Trường Đại học Mỏ – Địa chất (Lớp `20261A`)
-
-<p align="center">
-  <img src="docs/images/team.jpg" alt="Nhóm thực hiện dự án xe dò line ESP32" width="540"/>
-</p>
-
-| STT | Họ và Tên | MSSV | Phân công công việc |
-| :-: | --- | :-: | --- |
-| 1 | **Nguyễn Hữu Đức** *(Trưởng nhóm)* | `2421060006` | Lập kế hoạch & phân công, thiết kế sơ đồ khối/nguyên lý, lập trình điều khiển trung tâm, hàn lắp & kiểm tra phần cứng |
-| 2 | **Doãn Đình Dương** | `2421060333` | Thiết kế & bố trí linh kiện, tính toán nguồn, gia công khung cơ khí, thiết kế sơ đồ, hàn lắp & kiểm tra phần cứng |
-| 3 | **Nguyễn Văn Dũng** | `2421060211` | Tổng hợp tài liệu & báo cáo, gia công cơ khí, hàn lắp & kiểm tra phần cứng |
-| 4 | **Vũ Minh Duy** | `2421060549` | Chuẩn bị linh kiện, hỗ trợ lắp ráp cơ khí, làm sa bàn đường đua thử nghiệm, hàn lắp & kiểm tra phần cứng |
-
-Dự án được phát hành theo giấy phép [MIT License](LICENSE) — mọi người có thể tự do tải về, học tập, tùy biến và chia sẻ lại.
