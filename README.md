@@ -33,7 +33,7 @@ Dự án thiết kế và chế tạo xe tự hành bám vạch đen trên nền
 - **Tự động hiệu chuẩn cảm biến (Auto-Calibrate):** Quét tự động ngưỡng Min (nền trắng) / Max (vạch đen) trong 2 giây và lưu thẳng vào bộ nhớ Flash (`Preferences`).
 - **Xử lý vạch ngang & quay đầu 180°:** Tự động đếm vạch Start/Stop, quay đầu 180° tại vạch đích đầu tiên (vạch 2) và dừng hẳn khi về vạch xuất phát (vạch 3).
 - **Tinh chỉnh không dây qua Web UI (Core 0):** ESP32 tự phát WiFi Access Point (`XeDoLine_PID`), cho phép dùng điện thoại theo dõi trạng thái 8 mắt cảm biến, sai số `error`, tốc độ 2 bánh và chỉnh `Kp / Ki / Kd / Base / Max` trực tiếp không cần nạp lại code.
-- **Hỗ trợ mở rộng tránh vật cản:** Phần cứng tích hợp sẵn cảm biến tiệm cận hồng ngoại **E18-D80NK** (3–80 cm) ở đầu xe.
+- **Hỗ trợ tránh vật cản:** Tích hợp cảm biến siêu âm **HC-SR04** (2–400 cm) kết hợp mạch chuyển mức logic **TXS0108E** ở đầu xe.
 
 ---
 
@@ -55,12 +55,12 @@ Dự án thiết kế và chế tạo xe tự hành bám vạch đen trên nền
 | :-: | --- | --- | :-: |
 | 1 | **Vi điều khiển ESP32 DevKit** + Board mở rộng | 30/38 pin, 2 nhân (Core 0: WiFi/Web, Core 1: PID) | 1 |
 | 2 | **Driver động cơ TB6612FNG** | Cầu H kép, PWM 20 kHz, hiệu suất cao hơn L298N | 1 |
-| 3 | **Thanh cảm biến dò line 8 mắt hồng ngoại** | Loại tương tự QTR-8RC / TCRT5000 (dùng 6 mắt giữa ADC1) | 1 |
-| 4 | **Cảm biến siêu âm HC-SR04** *(hoặc E18-D80NK)* | Phát hiện vật cản phía trước (2–400 cm) | 1 |
+| 3 | **Thanh cảm biến dò line 8 mắt hồng ngoại** | Loại QTR-8RC / TCRT5000 (dùng 6 mắt `D1, D3–D6, D8` – ADC1; bỏ `D2, D7`) | 1 |
+| 4 | **Cảm biến siêu âm HC-SR04** | Phát hiện vật cản phía trước (2–400 cm) | 1 |
 | 5 | **Mạch chuyển mức logic TXS0108E (8 kênh)** | Chuyển mức tín hiệu 5V ↔ 3.3V cho chân `ECHO` của HC-SR04 | 1 |
 | 6 | **Động cơ DC giảm tốc + Bánh xe** | Kèm gá động cơ (2 bánh chủ động trái/phải) | 2 |
-| 7 | **Pin LiPo 2S (7.4V)** + Công tắc nguồn | Cấp nguồn động lực trực tiếp cho `VM` của TB6612FNG | 1 |
-| 8 | **Mạch hạ áp Buck LM2596** | Hạ áp từ 7.4V xuống **5.0V ổn áp** nuôi ESP32 & cảm biến | 1 |
+| 7 | **Pin 3 Cell (LiPo 3S – 11.1V)** + Công tắc nguồn | Cấp nguồn động lực trực tiếp cho `VM` của TB6612FNG | 1 |
+| 8 | **Mạch hạ áp Buck LM2596** | Hạ áp từ 11.1V xuống **5.0V ổn áp** nuôi ESP32 & cảm biến | 1 |
 | 9 | **Khung vỏ xe in 3D** (`hardware/cad/*.stl`), ốc M3 & dây bus | Khung 2 tầng gọn nhẹ, cân đối trọng tâm | 1 bộ |
 
 ---
@@ -82,18 +82,18 @@ Dự án thiết kế và chế tạo xe tự hành bám vạch đen trên nền
 
 ### 1. Thanh cảm biến dò line (Từ trái sang phải: `D1 → D8`)
 
-| Cảm biến | Chân ESP32 | Chế độ đọc | Trọng số (`sensor_distance`) | Ghi chú |
+| Cảm biến | Chân ESP32 | Chế độ đọc | Trọng số | Ghi chú |
 | :-: | :-: | :-: | :-: | --- |
-| **D1** | `GPIO 25` | Digital | `-2800` | Có thể ngắt bỏ để tăng ổn định |
-| **D2** | `GPIO 39 (VN)` | Analog (ADC1) | `-2000` | Cảm biến chính |
-| **D3** | `GPIO 36 (VP)` | Analog (ADC1) | `-1200` | Cảm biến chính |
-| **D4** | `GPIO 34` | Analog (ADC1) | `-400` | Cảm biến giữa trái |
-| **D5** | `GPIO 35` | Analog (ADC1) | `+400` | Cảm biến giữa phải |
-| **D6** | `GPIO 32` | Analog (ADC1) | `+1200` | Cảm biến chính |
-| **D7** | `GPIO 33` | Analog (ADC1) | `+2000` | Cảm biến chính |
-| **D8** | `GPIO 26` | Digital | `+2800` | Có thể ngắt bỏ để tăng ổn định |
+| **D1** | `GPIO 33` | Analog (ADC1) | `-2800` | Cảm biến ngoài trái |
+| **D2** | *(Không nối)* | — | — | Ngắt bỏ, không sử dụng |
+| **D3** | `GPIO 32` | Analog (ADC1) | `-1200` | Cảm biến trái |
+| **D4** | `GPIO 35` | Analog (ADC1) | `-400` | Cảm biến giữa trái |
+| **D5** | `GPIO 34` | Analog (ADC1) | `+400` | Cảm biến giữa phải |
+| **D6** | `GPIO 39 (VN)` | Analog (ADC1) | `+1200` | Cảm biến phải |
+| **D7** | *(Không nối)* | — | — | Ngắt bỏ, không sử dụng |
+| **D8** | `GPIO 36 (VP)` | Analog (ADC1) | `+2800` | Cảm biến ngoài phải |
 
-> **Lưu ý:** Dùng các chân thuộc **ADC1** (`32, 33, 34, 35, 36, 39`) vì **ADC2 không hoạt động song song với WiFi** trên ESP32.
+> **Lưu ý:** Toàn bộ 6 mắt đang dùng (`D1, D3, D4, D5, D6, D8`) đều nối vào nhóm chân **ADC1** (`32, 33, 34, 35, 36, 39`) vì **ADC2 không hoạt động song song với WiFi** trên ESP32.
 
 ### 2. Driver động cơ TB6612FNG (PWM 20 kHz, độ phân giải 8-bit)
 
@@ -106,24 +106,19 @@ Dự án thiết kế và chế tạo xe tự hành bám vạch đen trên nền
 | `BIN2` | `GPIO 21` | Chiều quay động cơ Phải (Motor B) |
 | `PWMB` | `GPIO 19` | Tốc độ PWM động cơ Phải (Kênh LEDC 1) |
 | `STBY` | `GPIO 18` | Kích hoạt mạch cầu H (`HIGH` = hoạt động) |
-| `VM` | Pin LiPo `7.4V` | Nguồn động lực cho 2 động cơ |
+| `VM` | Pin 3 Cell `11.1V` | Nguồn động lực cho 2 động cơ |
 | `VCC` | `3.3V` | Nguồn logic từ ESP32 |
 | `GND` | `GND chung` | Nối chung mass toàn mạch |
 
-### 3. Cảm biến phát hiện vật cản *(tùy chọn)*
+### 3. Cảm biến siêu âm HC-SR04 & Mạch chuyển mức logic TXS0108E
 
-- **Phương án 1 — Cảm biến tiệm cận E18-D80NK** (như trên bản vẽ bố trí):
-
-| Dây cảm biến | Kết nối | Ghi chú |
+| Chân | Kết nối | Ghi chú |
 | :-: | :-: | --- |
-| Dây Nâu (`VCC`) | `+5V` (từ LM2596) | Nguồn nuôi cảm biến |
-| Dây Xanh (`GND`) | `GND chung` | Nối mass |
-| Dây Đen (`OUT`) | `GPIO 27` | Cấu hình `INPUT_PULLUP`, mức `LOW` khi có vật cản |
-
-- **Phương án 2 — Cảm biến siêu âm HC-SR04 qua mạch chuyển mức logic TXS0108E** (như trên sơ đồ nguyên lý):
-  - `TRIG` → `GPIO 27`
-  - `ECHO` → qua kênh `B1 → A1` của **TXS0108E** (chuyển 5V xuống 3.3V) → `GPIO 13`
-  - `VCC` → `+5V`, `GND` → `GND chung`
+| `TRIG` (HC-SR04) | `GPIO 27` (ESP32) | Chân kích phát xung siêu âm |
+| `ECHO` (HC-SR04) | `B1 → A1` (TXS0108E) → `GPIO 13` | Chuyển mức 5V xuống 3.3V an toàn cho ESP32 |
+| `VCC` (HC-SR04) & `VCCB` | `+5V` (từ Buck LM2596) | Nguồn 5V phía cảm biến |
+| `VCCA` & `OE` (TXS0108E) | `3.3V` (từ ESP32) | Nguồn 3.3V & kích hoạt mạch chuyển mức |
+| `GND` | `GND chung` | Nối mass toàn mạch |
 
 ---
 
@@ -160,7 +155,7 @@ Toàn bộ các chi tiết vỏ và khung xe in 3D được lưu trong thư mụ
 | [`Tang1_KhungDuoi.stl`](hardware/cad/Tang1_KhungDuoi.stl) | Khung tầng 1 (tầng dưới) — gắn động cơ, hộp pin và thanh cảm biến dò line |
 | [`Tang2_KhungTren.stl`](hardware/cad/Tang2_KhungTren.stl) | Khung tầng 2 (tầng trên) — lắp ESP32, driver TB6612FNG và mạch hạ áp LM2596 |
 | [`TruNoi_M3x40.stl`](hardware/cad/TruNoi_M3x40.stl) | Trụ nối giữa tầng 1 và tầng 2 (dùng ốc M3×40) |
-| [`NapPin_DuoiGam.stl`](hardware/cad/NapPin_DuoiGam.stl) | Nắp giữ pin LiPo 2S dưới gầm xe |
+| [`NapPin_DuoiGam.stl`](hardware/cad/NapPin_DuoiGam.stl) | Nắp giữ pin 3 Cell (3S) dưới gầm xe |
 | [`ChanTruot_MuiXe.stl`](hardware/cad/ChanTruot_MuiXe.stl) | Chân trượt mũi xe phía trước |
 | [`NapCheDay_MuiXe.stl`](hardware/cad/NapCheDay_MuiXe.stl) | Nắp che dây dẫn ở mũi xe |
 | [`GiaCamBien_Phi18.stl`](hardware/cad/GiaCamBien_Phi18.stl) | Gá cảm biến tiệm cận **E18-D80NK** (đường kính Ø18 mm) |
