@@ -15,23 +15,23 @@ const char* AP_SSID   = "XeDoLine_PID";
 const char* AP_PASS   = "12345678";
 
 //r ============================================================================
-//r 2. PIN
+//r 2. PIN & BIEN TOAN CUC
 //r ============================================================================
-//g SENSOR LINE PIN (Tu trai sang phai D1..D8: D1=25 & D8=26 la Digital; D2..D7 la Analog)
-const uint8_t sensor_line_PIN[8] = {25, 39, 36, 34, 35, 32, 33, 26};
-const bool    sensor_is_adc1[8]  = {false, true, true, true, true, true, true, false};
+//g SENSOR LINE PIN (D2=25 & D7=26 dang tat doc analog; mat giua la D4=i3 va D5=i4)
+const uint8_t sensor_line_PIN[8] = {39, 25, 36, 34, 35, 32, 26, 33};
+const bool    sensor_is_adc1[8]  = {true, false, true, true, true, true, false, true};
 
 int16_t sensor_distance[8] = {-2800, -2000, -1200, -400, 400, 1200, 2000, 2800};
-int16_t valS_max[8] = {4095, 0, 0, 0, 0, 0, 0, 4095};
-int16_t valS_min[8] = {0, 4095, 4095, 4095, 4095, 4095, 4095, 0};
+int16_t valS_max[8] = {0, 4095, 0, 0, 0, 0, 4095, 0};
+int16_t valS_min[8] = {4095, 0, 4095, 4095, 4095, 4095, 0, 4095};
 int32_t valS_ChuanHoa[8];
 
-//g ĐC A PIN
+//g ĐC A PIN (Banh trai)
 const uint8_t AIN1_PIN = 16;
 const uint8_t AIN2_PIN = 17;
 const uint8_t PWA_PIN  = 5;
 
-//g ĐC B PIN
+//g ĐC B PIN (Banh phai)
 const uint8_t BIN1_PIN = 22;
 const uint8_t BIN2_PIN = 21;
 const uint8_t PWB_PIN  = 19;
@@ -39,8 +39,8 @@ const uint8_t PWB_PIN  = 19;
 const uint8_t STBY     = 18; //w on/off driver
 
 //w speed
-volatile int16_t min_speed  = -100;
-volatile int16_t max_speed  = 240;
+volatile int16_t min_speed  = -140;
+volatile int16_t max_speed  = 255;
 volatile int16_t base_speed = 200;
 
 //g PID (nhan 1000 lan)
@@ -56,10 +56,21 @@ uint32_t last_print       = 0;
 //w Bien dem vach start/stop
 volatile uint8_t so_vach  = 0;
 bool dang_de_vach         = false;
+uint32_t thoi_diem_dem_vach = 0;
+uint8_t dem_khung_vach      = 0;
+const uint32_t CHO_VACH_MAC_DINH = 2500;
+const uint32_t CHO_VACH_SAU_NE   = 500;
+uint32_t thoi_gian_cho_vach      = CHO_VACH_MAC_DINH;
+
+//w Bien dem sieu am (dat o day de quay_dau_180() reset duoc)
+uint32_t last_hcSr04 = 0;
+uint8_t  count_vat   = 0;
+uint8_t  miss_vat    = 0;
 
 // [WEB] Bien phuc vu hien thi va dieu khien tren dien thoai
 volatile bool is_calibrating   = false;
 volatile bool enable_dem_vach  = false;
+volatile bool req_start        = false;
 volatile bool req_calibrate    = false;
 volatile bool req_quay_180     = false;
 volatile int16_t cur_spd_L     = 0;
@@ -84,7 +95,8 @@ void load_settings() {
     Ki         = prefs.getShort("ki", 0);
     base_speed = prefs.getShort("base", 200);
     max_speed  = prefs.getShort("max", 240);
-    for (int i = 1; i <= 6; i++) {
+    for (int i = 0; i < 8; i++) {
+        if (!sensor_is_adc1[i]) continue;
         char k1[8], k2[8];
         sprintf(k1, "mn%d", i); sprintf(k2, "mx%d", i);
         valS_min[i] = prefs.getShort(k1, 4095);
@@ -100,7 +112,8 @@ void save_settings() {
     prefs.putShort("ki", Ki);
     prefs.putShort("base", base_speed);
     prefs.putShort("max", max_speed);
-    for (int i = 1; i <= 6; i++) {\
+    for (int i = 0; i < 8; i++) {
+        if (!sensor_is_adc1[i]) continue;
         char k1[8], k2[8];
         sprintf(k1, "mn%d", i); sprintf(k2, "mx%d", i);
         prefs.putShort(k1, valS_min[i]);
@@ -110,7 +123,7 @@ void save_settings() {
 }
 
 //r ============================================================================
-//r 4. MOTOR 
+//r 4. MOTOR
 //r ============================================================================
 void motor_init() {
     pinMode(AIN1_PIN, OUTPUT);
@@ -123,9 +136,9 @@ void motor_init() {
 
     digitalWrite(STBY, HIGH);
 
-    ledcSetup(0, 20000, 8);
+    ledcSetup(0, 27000, 8);
     ledcAttachPin(PWA_PIN, 0);
-    ledcSetup(1, 20000, 8);
+    ledcSetup(1, 27000, 8);
     ledcAttachPin(PWB_PIN, 1);
 }
 
@@ -135,10 +148,10 @@ void set_speed_motor(int16_t speed_left, int16_t speed_right) {
     if (speed_right > max_speed) speed_right = max_speed;
     if (speed_right < min_speed) speed_right = min_speed;
 
-    cur_spd_L = speed_left;  // [WEB] Gui toc do len web
+    cur_spd_L = speed_left;  // [WEB]
     cur_spd_R = speed_right;
 
-    //w trái
+    //w trai
     if (speed_left > 0) {
         digitalWrite(AIN1_PIN, HIGH);
         digitalWrite(AIN2_PIN, LOW);
@@ -153,7 +166,7 @@ void set_speed_motor(int16_t speed_left, int16_t speed_right) {
         ledcWrite(0, 0);
     }
 
-    //w phải
+    //w phai
     if (speed_right > 0) {
         digitalWrite(BIN1_PIN, HIGH);
         digitalWrite(BIN2_PIN, LOW);
@@ -173,11 +186,7 @@ void set_speed_motor(int16_t speed_left, int16_t speed_right) {
 //r 5. QUÉT - CHUẨN HÓA
 //r ============================================================================
 int16_t doc_1_mat(uint8_t i) {
-    if (sensor_is_adc1[i]) {
-        return analogRead(sensor_line_PIN[i]);
-    } else {
-        return digitalRead(sensor_line_PIN[i]) ? 4095 : 0;
-    }
+    return sensor_is_adc1[i] ? analogRead(sensor_line_PIN[i]) : 0;
 }
 
 void FUN_SENSOR_LINE() {
@@ -186,14 +195,17 @@ void FUN_SENSOR_LINE() {
     uint32_t start_time = millis();
     uint32_t last_cal_print = 0;
 
-    for (int8_t i = 1; i <= 6; i++) {
-        valS_min[i] = 4095;
-        valS_max[i] = 0;
+    for (int8_t i = 0; i < 8; i++) {
+        if (sensor_is_adc1[i]) {
+            valS_min[i] = 4095;
+            valS_max[i] = 0;
+        } else {
+            valS_min[i] = 0;
+            valS_max[i] = 4095;
+        }
     }
-    valS_min[0] = 0; valS_max[0] = 4095;
-    valS_min[7] = 0; valS_max[7] = 4095;
 
-    Serial.println("START QUÉT MIN/MAX TRONG 2s (D1 -> D8)");
+    Serial.println("START QUET MIN/MAX TRONG 2s (D1 -> D8)");
     int16_t start_speed = 95;
 
     while (millis() - start_time < 2000) {
@@ -214,11 +226,8 @@ void FUN_SENSOR_LINE() {
                 if (val >= valS_max[i]) valS_max[i] = val;
             }
             int16_t clamped = constrain(val, valS_min[i], valS_max[i]);
-            if (valS_max[i] > valS_min[i]) {
-                valS_ChuanHoa[i] = map(clamped, valS_min[i], valS_max[i], 0, 1000);
-            } else {
-                valS_ChuanHoa[i] = 0;
-            }
+            valS_ChuanHoa[i] = (valS_max[i] > valS_min[i])
+                ? map(clamped, valS_min[i], valS_max[i], 0, 1000) : 0;
         }
 
         if (millis() - last_cal_print >= 400) {
@@ -248,31 +257,21 @@ int16_t ChuanHoa_trongTam() {
     uint8_t bits = 0; // [WEB]
 
     for (int8_t i = 0; i <= 7; i++) {
-        int16_t val = doc_1_mat(i);
-        val = constrain(val, valS_min[i], valS_max[i]);
-        if (valS_max[i] > valS_min[i]) {
-            valS_ChuanHoa[i] = map(val, valS_min[i], valS_max[i], 0, 1000);
-        } else {
-            valS_ChuanHoa[i] = 0;
-        }
+        int16_t val = constrain(doc_1_mat(i), valS_min[i], valS_max[i]);
+        valS_ChuanHoa[i] = (valS_max[i] > valS_min[i])
+            ? map(val, valS_min[i], valS_max[i], 0, 1000) : 0;
         if (valS_ChuanHoa[i] > 450) bits |= (1 << i); // [WEB]
     }
     sensor_bits = bits; // [WEB]
 
-    int32_t sum_ChuanHoa_MAU = 0;
-    int32_t sum_ChuanHoa_TU  = 0;
+    int32_t sum_MAU = 0, sum_TU = 0;
     for (int8_t i = 0; i <= 7; i++) {
-        sum_ChuanHoa_MAU += valS_ChuanHoa[i];
-        sum_ChuanHoa_TU  += valS_ChuanHoa[i] * sensor_distance[i];
+        sum_MAU += valS_ChuanHoa[i];
+        sum_TU  += valS_ChuanHoa[i] * sensor_distance[i];
     }
 
-    if (sum_ChuanHoa_MAU > 200) {
-        error = sum_ChuanHoa_TU / sum_ChuanHoa_MAU;
-        return error;
-    } else {
-        error = last_error;
-        return error;
-    }
+    error = (sum_MAU > 200) ? (sum_TU / sum_MAU) : last_error;
+    return error;
 }
 
 void PID() {
@@ -281,35 +280,57 @@ void PID() {
     sum_error = constrain(sum_error, -5000, 5000);
     if (abs(error) < 50) sum_error = 0;
 
-    int32_t pid = (Kp * error + Kd * (error - last_error) + Ki * sum_error) / 1000;
+    int16_t delta_error = error - last_error;
+    int32_t pid = (Kp * error + Kd * delta_error + Ki * sum_error) / 1000;
     last_error = error;
 
+    // int16_t giam_cua = (abs(error) * 25L) / 2800;
+    // int16_t giam_dao = (abs(delta_error) * 15L) / 1000;
+    // int16_t cur_base = constrain(base_speed - giam_cua - giam_dao, 150, base_speed);
     int16_t spd_L = base_speed - pid;
     int16_t spd_R = base_speed + pid;
     set_speed_motor(spd_L, spd_R);
+    // int16_t spd_L = cur_base - pid;
+    // int16_t spd_R = cur_base + pid;
+    // set_speed_motor(spd_L, spd_R);
 
     err_abs_sum += abs(error); // [WEB]
     err_samples++;             // [WEB]
 
-    if (millis() - last_print >= 250) {
-        last_print = millis();
-        Serial.print("Norm[D1..D8]: ");
-        for (int8_t i = 0; i < 8; i++) Serial.printf("%4ld ", valS_ChuanHoa[i]);
-        Serial.printf("| Err:%5d | L:%4d R:%4d\n", error, spd_L, spd_R);
-    }
+    // if (millis() - last_print >= 250) {
+    //     last_print = millis();
+    //     Serial.print("Norm[D1..D8]: ");
+    //     for (int8_t i = 0; i < 8; i++) Serial.printf("%4ld ", valS_ChuanHoa[i]);
+    //     Serial.printf("| Err:%5d | L:%4d R:%4d\n", error, spd_L, spd_R);
+    // }
 }
 
 //r ============================================================================
 //r 6. QUAY ĐẦU 180 ĐỘ AND CHECK VẠCH
 //r ============================================================================
 void quay_dau_180() {
-    int16_t toc_do_xoay = 130;
+    int16_t toc_do_nhanh = 140;
+    int16_t toc_do_cham  = 105;
 
-    set_speed_motor(toc_do_xoay, -toc_do_xoay);
-    delay(450);
+    set_speed_motor(toc_do_nhanh, -toc_do_nhanh);
+    uint32_t bat_dau = millis();
+    while (millis() - bat_dau < 650) {
+        bool con_line = false;
+        for (int8_t i = 2; i <= 5; i++) {
+            int16_t val = map(constrain(doc_1_mat(i), valS_min[i], valS_max[i]), valS_min[i], valS_max[i], 0, 1000);
+            if (val > 400) {
+                con_line = true;
+                break;
+            }
+        }
+        if (!con_line) break;
+        delay(2);
+    }
 
-    uint32_t bat_dau_do = millis();
-    while (millis() - bat_dau_do < 1000) {
+    delay(230);
+
+    set_speed_motor(toc_do_cham, -toc_do_cham);
+    while (true) {
         int16_t mat_giua_1 = map(constrain(doc_1_mat(3), valS_min[3], valS_max[3]), valS_min[3], valS_max[3], 0, 1000);
         int16_t mat_giua_2 = map(constrain(doc_1_mat(4), valS_min[4], valS_max[4]), valS_min[4], valS_max[4], 0, 1000);
         if (mat_giua_1 > 700 || mat_giua_2 > 700) break;
@@ -321,19 +342,32 @@ void quay_dau_180() {
     set_speed_motor(0, 0);
 
     last_error = 0;
-    dang_de_vach = false;
+    dang_de_vach = true;
+    dem_khung_vach = 0;
+    thoi_diem_dem_vach = millis();
+    thoi_gian_cho_vach = CHO_VACH_MAC_DINH;
+    count_vat = miss_vat = 0;
+    last_hcSr04 = millis();
 }
 
 void kiem_tra_vach() {
-    uint8_t so_mat_den = 0;
-    for (int8_t i = 0; i < 8; i++) {
-        if (valS_ChuanHoa[i] > 750) so_mat_den++;
+    if (millis() - thoi_diem_dem_vach < thoi_gian_cho_vach) {
+        dem_khung_vach = 0;
+        return;
     }
 
-    if (so_mat_den >= 6) {
-        if (dang_de_vach == false) {
+    uint8_t so_mat_den = 0;
+    for (int8_t i = 0; i < 8; i++) {
+        if (sensor_is_adc1[i] && valS_ChuanHoa[i] > 650) so_mat_den++;
+    }
+
+    if (so_mat_den >= 5) {
+        dem_khung_vach++;
+        if (dem_khung_vach >= 4 && !dang_de_vach) {
             dang_de_vach = true;
             so_vach++;
+            thoi_diem_dem_vach = millis();
+            thoi_gian_cho_vach = CHO_VACH_MAC_DINH;
             if (so_vach == 2) {
                 quay_dau_180();
             } else if (so_vach == 3) {
@@ -343,11 +377,112 @@ void kiem_tra_vach() {
         }
     } else if (so_mat_den <= 3) {
         dang_de_vach = false;
+        dem_khung_vach = 0;
     }
 }
 
 //r ============================================================================
-//r 7. [WEB] WEB SERVER CHAY TREN CORE 0
+//r 7. NE VAT CAN PHAI (GON: GD1 VUOT VAT PHAI + GD2 VONG TRAI TIM LINE)
+//r ============================================================================
+const uint8_t trig_PIN = 13, echo_PIN = 27;
+const float   kc_ne    = 18.0f;
+
+float doc_khoang_cach_cm() {
+    digitalWrite(trig_PIN, LOW);  delayMicroseconds(2);
+    digitalWrite(trig_PIN, HIGH); delayMicroseconds(10);
+    digitalWrite(trig_PIN, LOW);
+    uint32_t t = pulseIn(echo_PIN, HIGH, 6000);
+    return (t == 0) ? 999.0f : (t * 0.0343f) / 2.0f;
+}
+
+void ne_vat_can_phai() {
+    // GD1: Vuot vat can ben phai (Nhip 3 = 580ms, Nhip 5 = 350ms, nghi 20ms tranh soc dao chieu)
+    set_speed_motor(-70, -70);  delay(30);
+    set_speed_motor(0, 0);      delay(20);
+    set_speed_motor(180, -140); delay(280); // Xoay mui sang phai
+    set_speed_motor(0, 0);      delay(20);
+    set_speed_motor(165, 160);  delay(350); // Chay cheo tach than xe
+    set_speed_motor(0, 0);      delay(20);
+    set_speed_motor(-140, 180); delay(260); // Tra lai sang trai song song vat can
+    set_speed_motor(0, 0);      delay(20);
+    set_speed_motor(165, 160);  delay(350); // Di thang vuot vat can
+
+    // GD2-V1: Re trai gat cho den khi cham mat giua D4/D5 (nguong 450, bo qua 250ms dau)
+    error = last_error = 0;
+    uint32_t t0 = millis();
+    uint8_t hit = 0;
+    set_speed_motor(100, 165);
+    while (millis() - t0 < 4500) {
+        ChuanHoa_trongTam();
+        if (millis() - t0 >= 250) {
+            if (valS_ChuanHoa[3] > 450 || valS_ChuanHoa[4] > 450) {
+                if (++hit >= 3) break;
+            } else hit = 0;
+        }
+        delay(1);
+    }
+    if (hit < 3) { set_speed_motor(0, 0); is_running = false; return; }
+
+    int16_t err_luu = error;
+    set_speed_motor(-80, -80); delay(20);
+    set_speed_motor(0, 0);     delay(15);
+
+    // GD2-V2: Tien 150ms xac dinh huong va khoa mat cuoi cung thay den
+    t0 = millis();
+    set_speed_motor(100, 95);
+    while (millis() - t0 < 150) {
+        ChuanHoa_trongTam();
+        for (int8_t i = 0; i < 8; i++) {
+            if (sensor_is_adc1[i] && valS_ChuanHoa[i] > 450) { err_luu = error; break; }
+        }
+        delay(1);
+    }
+
+    // GD2-V3: Neu D4/D5 lech khoi line thi xoay can tam theo err_luu
+    ChuanHoa_trongTam();
+    if (valS_ChuanHoa[3] <= 450 && valS_ChuanHoa[4] <= 450) {
+        set_speed_motor(0, 0); delay(20);
+        if (err_luu > 0) set_speed_motor(-90, 115); // Xoay trai
+        else             set_speed_motor(115, -90); // Xoay phai
+        t0 = millis(); hit = 0;
+        while (millis() - t0 < 600) {
+            ChuanHoa_trongTam();
+            if (valS_ChuanHoa[3] > 450 || valS_ChuanHoa[4] > 450) {
+                if (++hit >= 2) break;
+            } else hit = 0;
+            delay(1);
+        }
+    }
+
+    set_speed_motor(0, 0);
+    error = last_error = 0;
+    count_vat = miss_vat = 0;
+    last_hcSr04 = millis();
+    dang_de_vach = false;
+    dem_khung_vach = 0;
+    thoi_diem_dem_vach = millis();
+    thoi_gian_cho_vach = CHO_VACH_SAU_NE;
+}
+
+bool kiem_tra_vat_can() {
+    if (millis() - last_hcSr04 < 60) return false;
+    last_hcSr04 = millis();
+    float kc = doc_khoang_cach_cm();
+    if (kc >= 2.0f && kc <= kc_ne) {
+        miss_vat = 0;
+        if (++count_vat >= 2) {
+            count_vat = 0;
+            ne_vat_can_phai();
+            return true;
+        }
+    } else if (kc < 900.0f || ++miss_vat >= 2) {
+        count_vat = miss_vat = 0;
+    }
+    return false;
+}
+
+//r ============================================================================
+//r 8. [WEB] WEB SERVER CHAY TREN CORE 0
 //r ============================================================================
 void setup_web_routes() {
     server.on("/", HTTP_GET, []() {
@@ -380,10 +515,9 @@ void setup_web_routes() {
     server.on("/cmd", HTTP_GET, []() {
         String a = server.arg("a");
         if (a == "start") {
-            last_error = 0; err_abs_sum = 0; err_samples = 0;
-            so_vach = 1; dang_de_vach = true;
-            is_running = true;
+            req_start = true;
         } else if (a == "stop") {
+            req_start  = false;
             is_running = false;
             set_speed_motor(0, 0);
         } else if (a == "cal") {
@@ -391,7 +525,7 @@ void setup_web_routes() {
         } else if (a == "save") {
             save_settings();
         } else if (a == "reset_err") {
-            err_abs_sum = 0; err_samples = 0; so_vach = 0; dang_de_vach = false;
+            err_abs_sum = 0; err_samples = 0; so_vach = 0; dang_de_vach = false; dem_khung_vach = 0;
         } else if (a == "toggle_vach") {
             enable_dem_vach = !enable_dem_vach;
         } else if (a == "quay180") {
@@ -404,28 +538,10 @@ void setup_web_routes() {
 }
 
 void wifiTask(void* param) {
-    bool try_sta = (String(WIFI_SSID) != "TEN_WIFI_PHONG" && strlen(WIFI_SSID) > 0);
-    if (try_sta) {
-        WiFi.mode(WIFI_STA);
-        WiFi.begin(WIFI_SSID, WIFI_PASS);
-        Serial.printf("\nDang ket noi WiFi phong [%s]...", WIFI_SSID);
-        uint32_t t0 = millis();
-        while (WiFi.status() != WL_CONNECTED && millis() - t0 < 6000) {
-            delay(250);
-            Serial.print(".");
-        }
-    }
-
-    if (WiFi.status() == WL_CONNECTED) {
-        MDNS.begin("xedoline");
-        Serial.println("\n>>> WIFI PHONG OK! Mo trinh duyet vao: http://xedoline.local");
-        Serial.println(">>> Hoac IP: http://" + WiFi.localIP().toString());
-    } else {
-        WiFi.mode(WIFI_AP);
-        WiFi.softAP(AP_SSID, AP_PASS);
-        Serial.printf("\n>>> TU PHAT WIFI: %s | Pass: %s\n", AP_SSID, AP_PASS);
-        Serial.println(">>> Mo trinh duyet vao: http://192.168.4.1");
-    }
+    WiFi.mode(WIFI_AP);
+    WiFi.softAP(AP_SSID, AP_PASS);
+    Serial.printf("\n>>> TU PHAT WIFI: %s | Pass: %s\n", AP_SSID, AP_PASS);
+    Serial.println(">>> Mo trinh duyet vao: http://192.168.4.1");
 
     setup_web_routes();
     for (;;) {
@@ -435,22 +551,34 @@ void wifiTask(void* param) {
 }
 
 //r ============================================================================
-//r 8. SETUP - LOOP
+//r 9. SETUP - LOOP
 //r ============================================================================
 void setup() {
     Serial.begin(115200);
     analogReadResolution(12);
     for (int i = 0; i < 8; i++) pinMode(sensor_line_PIN[i], INPUT);
+    pinMode(trig_PIN, OUTPUT);
+    digitalWrite(trig_PIN, LOW);
+    pinMode(echo_PIN, INPUT);
 
     load_settings(); //w [WEB]
     motor_init();
     set_speed_motor(0, 0);
 
-    xTaskCreatePinnedToCore(wifiTask, "WiFiWebTask", 6144, NULL, 1, NULL, 0); // [WEB]
+    xTaskCreatePinnedToCore(wifiTask, "WiFiWebTask", 10240, NULL, 1, NULL, 0); // [WEB]
     Serial.println("San sang! Mo Web tren dien thoai hoac go 'c' de chay, 's' de dung.");
 }
 
 void loop() {
+    if (req_start) { // [WEB]
+        req_start = false;
+        last_error = 0; err_abs_sum = 0; err_samples = 0;
+        so_vach = 1; dang_de_vach = true; dem_khung_vach = 0;
+        thoi_diem_dem_vach = millis();
+        thoi_gian_cho_vach = CHO_VACH_MAC_DINH;
+        count_vat = miss_vat = 0; last_hcSr04 = millis();
+        is_running = true;
+    }
     if (req_calibrate) { // [WEB]
         req_calibrate = false;
         FUN_SENSOR_LINE();
@@ -470,10 +598,14 @@ void loop() {
         if (cmd == 'c' || cmd == 'C') {
             Serial.println(">>> BAT DAU CHAY!");
             last_error = 0; err_abs_sum = 0; err_samples = 0;
-            so_vach = 1; dang_de_vach = true;
+            so_vach = 1; dang_de_vach = true; dem_khung_vach = 0;
+            thoi_diem_dem_vach = millis();
+            thoi_gian_cho_vach = CHO_VACH_MAC_DINH;
+            count_vat = miss_vat = 0; last_hcSr04 = millis();
             is_running = true;
         } else if (cmd == 's' || cmd == 'S') {
             Serial.println(">>> DUNG!");
+            req_start  = false;
             is_running = false;
             set_speed_motor(0, 0);
         }
@@ -482,10 +614,11 @@ void loop() {
     ChuanHoa_trongTam();
 
     if (is_running) {
+        uint8_t vach_truoc = so_vach;
         if (enable_dem_vach) kiem_tra_vach();
-        if (is_running) {
-            PID();
-        }
+        if (!is_running || so_vach != vach_truoc) return;
+        if (kiem_tra_vat_can()) return;
+        PID();
     } else {
         set_speed_motor(0, 0);
     }
